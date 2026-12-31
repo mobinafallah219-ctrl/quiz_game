@@ -1,3 +1,7 @@
+import msvcrt
+import time
+
+
 questions=[
     {
     "question": "behtarin bazikon footbal?",
@@ -17,29 +21,63 @@ questions=[
     }
 ]
 
-def play_game(player_name):
-    score = 0
-    print(f"\nنوبت {player_name} است.")
+def get_timed_answer(seconds):
+    deadline = time.monotonic() + seconds
+    answer = ""
+    print(f"گزینه را تا {seconds} ثانیه وارد کنید: ", end="", flush=True)
+
+    while time.monotonic() < deadline:
+        if not msvcrt.kbhit():
+            time.sleep(0.01)
+            continue
+
+        char = msvcrt.getwch()
+        if char in ("\x00", "\xe0"):
+            msvcrt.getwch()
+        elif char in ("\r", "\n"):
+            print()
+            answer = answer.strip().upper()
+            if answer in ("A", "B", "C", "D"):
+                return answer
+            print("فقط گزینه‌های A، B، C یا D را وارد کنید.")
+            answer = ""
+        elif char == "\b":
+            if answer:
+                answer = answer[:-1]
+                print("\b \b", end="", flush=True)
+        elif char.isprintable():
+            answer += char
+            print(char, end="", flush=True)
+
+    print("\nزمان تمام شد!")
+    return None
+
+
+def play_game(player_one, player_two):
+    players = (player_one, player_two)
+    scores = [0, 0]
+
     for question in questions:
-        print(question["question"])
+        print(f"\n{question['question']}")
         for option in question["options"]:
             print(option)
-        while True:
-            user_answer = input(
-                "lotfan gozine mored nazar ro vared kon (A/B/C/D): "
-            ).strip().upper()
-            if user_answer in ("A", "B", "C", "D"):
-                break
-            print("فقط گزینه‌های A، B، C یا D را وارد کنید.")
 
-        if user_answer == question["answer"]:
-            print("dorost!")
-            score += 1
-        else:
-            print("ghalat!")
+        for player_index, player_name in enumerate(players):
+            print(f"\nنوبت {player_name} است.")
+            user_answer = get_timed_answer(10)
 
-    print(f"امتیاز {player_name}: {score} از {len(questions)}")
-    return score
+            if user_answer == question["answer"]:
+                print("پاسخ درست!")
+                scores[player_index] += 1
+            elif user_answer is not None:
+                print("پاسخ نادرست!")
+
+            print(
+                f"امتیاز فعلی: {player_one} {scores[0]} - "
+                f"{player_two} {scores[1]}"
+            )
+
+    return scores
 
 
 def main():
@@ -53,8 +91,7 @@ def main():
         player_one = input("نام بازیکن اول: ").strip() or "بازیکن اول"
         player_two = input("نام بازیکن دوم: ").strip() or "بازیکن دوم"
 
-        score_one = play_game(player_one)
-        score_two = play_game(player_two)
+        score_one, score_two = play_game(player_one, player_two)
 
         print(f"\nنتیجه: {player_one} {score_one} - {player_two} {score_two}")
         print(f"مجموع امتیازهای دو بازیکن: {score_one + score_two}")
